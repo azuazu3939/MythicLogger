@@ -1,0 +1,17 @@
+name: MythicLogger
+version: @version@
+main: com.github.azuazu3939.mythiclogger.MythicLogger
+api-version: '1.21'
+authors: [MCLove32]
+description: MM Reloadのエラーを権力者に晒上げ
+website: https://github.com/azuazu3939
+depend:
+  - MythicMobs
+
+commands:
+  mythiclogger:
+    permission: mythiclogger.command.mythiclogger
+
+permissions:
+  mythiclogger.command.mythiclogger:
+    default: op
