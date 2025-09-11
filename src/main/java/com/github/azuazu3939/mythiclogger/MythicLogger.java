@@ -4,6 +4,7 @@ import javassist.*;
 import net.blueberrymc.nativeutil.ClassDefinition;
 import net.blueberrymc.nativeutil.NativeUtil;
 import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -23,6 +24,13 @@ public final class MythicLogger extends JavaPlugin implements CommandExecutor {
     public void onEnable() {
         Objects.requireNonNull(getCommand("mythiclogger")).setExecutor(this);
         reload();
+    }
+
+    @Override
+    public boolean onCommand(@NotNull CommandSender sender, @NotNull Command cmd, @NotNull String label, String[] args) {
+        reload();
+        sender.sendMessage(Component.text("§aMythicLoggerはリロードされました。"));
+        return true;
     }
 
     private void queueClass(String name, Function<String, byte[]> bytecodeProvider) {
@@ -48,28 +56,13 @@ public final class MythicLogger extends JavaPlugin implements CommandExecutor {
 
     private static byte[] rewriteMythicLoggerClass(String name) {
         try {
-            String rewrite1 = """
-                                Iterator iter = org.bukkit.Bukkit.getOnlinePlayers().iterator();
-                                while (iter.hasNext()) {
-                                    Player p = iter.next();
-                                    if (!p.hasPermission("mythiclogger.command.mythiclogger")) continue;
-                                    p.sendMessage(Component.text($1));
-                                }""";
-            String rewrite2 = """
-                                Iterator iter = org.bukkit.Bukkit.getOnlinePlayers().iterator();
-                                while (iter.hasNext()) {
-                                    Player p = iter.next();
-                                    if (!p.hasPermission("mythiclogger.command.mythiclogger")) continue;
-                                    p.sendMessage(Component.text($2));
-                                }""";
-
             cp.appendClassPath(new LoaderClassPath(Class.forName("io.lumine.mythic.bukkit.MythicBukkit").getClassLoader()));
-            cp.importPackage("org.bukkit");
-            cp.importPackage("org.bukkit.entity");
-            cp.importPackage("net.kyori.adventure.text");
-            cp.importPackage("java.util");
+            cp.appendClassPath(new LoaderClassPath(MythicLogger.class.getClassLoader()));
             CtClass cc = cp.get(name);
             cc.defrost();
+
+            String rewrite1 = "com.github.azuazu3939.mythiclogger.MythicLogger.sendMessage($1);";
+            String rewrite2 = "com.github.azuazu3939.mythiclogger.MythicLogger.sendMessage($2);";
 
             cc.getDeclaredMethod("log",
                     new CtClass[]{
@@ -93,7 +86,7 @@ public final class MythicLogger extends JavaPlugin implements CommandExecutor {
                             cp.get("java.util.logging.Level"),
                             cp.get("java.lang.String"),
                             cp.get("java.lang.Object[]")
-                    }).insertAfter(rewrite2);
+            }).insertAfter(rewrite2);
 
             return cc.toBytecode();
         } catch (Exception e) {
@@ -115,10 +108,32 @@ public final class MythicLogger extends JavaPlugin implements CommandExecutor {
         queueClass("io.lumine.mythic.core.logging.MythicLogger", MythicLogger::rewriteMythicLoggerClass);
     }
 
-    @Override
-    public boolean onCommand(@NotNull CommandSender sender, @NotNull Command cmd, @NotNull String label, String @NotNull [] args) {
-        reload();
-        sender.sendMessage(Component.text("§aMythicLoggerはリロードされました。"));
-        return true;
+    private static final Map<String, String> ansiToMinecraft = Map.ofEntries(
+            Map.entry("\u001b[30m", "§0"),
+            Map.entry("\u001b[31m", "§c"),
+            Map.entry("\u001b[32m", "§a"),
+            Map.entry("\u001b[33m", "§e"),
+            Map.entry("\u001b[34m", "§9"),
+            Map.entry("\u001b[35m", "§5"),
+            Map.entry("\u001b[36m", "§b"),
+            Map.entry("\u001b[37m", "§f"),
+            Map.entry("\u001b[0m",  "§r"),
+            Map.entry("\u001b[1m",  "§l"),
+            Map.entry("\u001b[2m",  "§o"),
+            Map.entry("\u001b[4m",  "§n")
+    );
+
+    private static String convert(String input) {
+        for (Map.Entry<String, String> entry : ansiToMinecraft.entrySet()) {
+            input = input.replace(entry.getKey(), entry.getValue());
+        }
+        return input;
+    }
+
+    public static void sendMessage(String message) {
+        Bukkit.getOnlinePlayers().forEach(player -> {
+            if (!player.hasPermission("mythiclogger.command.mythiclogger")) return;
+            player.sendMessage(Component.text(convert(message)));
+        });
     }
 }

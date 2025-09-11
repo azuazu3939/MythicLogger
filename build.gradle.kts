@@ -8,14 +8,16 @@ repositories {
     mavenLocal()
     mavenCentral()
     gradlePluginPortal()
+    maven("https://mvn.lumine.io/repository/maven-public/")
     maven("https://repo.papermc.io/repository/maven-public/")
     maven("https://repo.maven.apache.org/maven2/")
     maven("https://repo.blueberrymc.net/repository/maven-public/")
-
+    maven("https://oss.sonatype.org/content/groups/public/")
 }
 
 dependencies {
     compileOnly(libs.io.papermc.paper.paper.api)
+    compileOnly("io.lumine:Mythic-Dist:5.8.2")
     implementation("org.javassist:javassist:3.30.2-GA")
     implementation("net.blueberrymc:native-util:2.1.2")
 }
